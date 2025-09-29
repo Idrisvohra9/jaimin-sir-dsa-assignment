@@ -1,6 +1,11 @@
+import os
 import requests
+from dotenv import load_dotenv
 
-tmdb_token = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIyYzJhYjI2NzVkZWViN2U1ZWE3OGE0MGUwZTgyZjNhNiIsIm5iZiI6MTc1ODM1MjAzNS41MzYsInN1YiI6IjY4Y2U1MmEzODZhNTQ5MjAwYmNjMmMzYSIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.1fJYT7G-FxN2r0OLxfkB8Pl7aJBN3ni9zpt2NkTnqO8"
+load_dotenv()
+# The environment variable must be present in the .env file
+tmdb_token = os.getenv("TMDB_API_KEY")
+# print(tmdb_token)
 
 headers = {
     "accept": "application/json",
@@ -11,11 +16,19 @@ headers = {
 # Comments are done for my own understanding of the code
 def fetch_trending_movies(count=10):
     url = "https://api.themoviedb.org/3/discover/movie?include_adult=false&include_video=false&language=en-US&page=1&sort_by=start_date.asc"
-    r = requests.get(url, headers=headers, timeout=5)
-    data = r.json()
-    return [
-        {"id": m["id"], "title": m["title"]} for m in data.get("results", [])[:count]
-    ]
+    try:
+        r = requests.get(url, headers=headers, timeout=5)
+        r.raise_for_status()  # Raise exception for 4XX/5XX responses
+        data = r.json()
+        return [
+            {"id": m["id"], "title": m["title"]} for m in data.get("results", [])[:count]
+        ]
+    except requests.exceptions.RequestException as e:
+        print(f"Error fetching trending movies: {e}")
+        return []
+    except ValueError as e:
+        print(f"Error parsing JSON response: {e}")
+        return []
 
 
 def get_movie_details(movie_id):
